@@ -3,9 +3,9 @@
   "geburtstag": "2023-01-10",
   "schlaf": {
     "von": "22:00",
-    "bis": "09:30"
+    "bis": "09:00"
   },
-  "gassiMinuten": 30,
+  "gassiMinuten": 45,
   "gassiZeiten": [
     {
       "von": "09:00",
