@@ -89,6 +89,16 @@
   </section>
 
   <section>
+    <h2>🌙 Tablet-Display nachts aus</h2>
+    <div class="row">
+      <div><label for="nightFrom">von</label><input type="time" id="nightFrom"></div>
+      <div><label for="nightTo">bis</label><input type="time" id="nightTo"></div>
+    </div>
+    <p class="hint">Gilt für Tablets mit der Erna-App: In dieser Zeit ist der Bildschirm schwarz;
+       ein Tipp zeigt die Anzeige für 15 Sekunden. Gleiche Uhrzeit bei „von“ und „bis“ = nie aus.</p>
+  </section>
+
+  <section>
     <h2>🖼️ Fotos und Videos</h2>
     <p class="hint" style="margin-top:0">Für jede Situation ein Foto oder ein kurzes Video (MP4, bis <span id="maxMb">25</span> MB) wählen.
        Videos laufen in Endlosschleife; in den Android-Widgets erscheint ein Standbild daraus.</p>
@@ -152,6 +162,7 @@ var KEYS = [
 var DEFAULTS = {
   hund: 'Erna', geburtstag: '2023-01-10', schlaf: { von: '22:00', bis: '09:30' }, gassiMinuten: 30,
   gassiZeiten: [{ von: '09:00', bis: '11:00' }, { von: '13:00', bis: '15:00' }, { von: '19:00', bis: '21:00' }],
+  displayAus: { von: '23:30', bis: '07:30' },
   medien: {}
 };
 var cfg = null;          // aktuelle Einstellungen
@@ -190,6 +201,8 @@ function fill() {
   $('walkMin').value = cfg.gassiMinuten;
   $('sleepFrom').value = cfg.schlaf.von.padStart(5, '0');
   $('sleepTo').value = cfg.schlaf.bis.padStart(5, '0');
+  $('nightFrom').value = (cfg.displayAus || DEFAULTS.displayAus).von;
+  $('nightTo').value = (cfg.displayAus || DEFAULTS.displayAus).bis;
   renderWindows(cfg.gassiZeiten);
   renderMedia();
 }
@@ -346,6 +359,7 @@ function collect() {
   });
   if (!$('sleepFrom').value || !$('sleepTo').value) errors.push('Bitte die Schlafenszeit angeben.');
   if (!$('birthday').value) errors.push('Bitte den Geburtstag angeben.');
+  if (!$('nightFrom').value || !$('nightTo').value) errors.push('Bitte die Zeiten für „Tablet-Display nachts aus“ angeben.');
   wins.sort(function (x, y) { return x.von < y.von ? -1 : 1; });
   for (var i = 1; i < wins.length; i++) {
     if (wins[i].von && wins[i - 1].bis && wins[i].von < wins[i - 1].bis)
@@ -414,6 +428,7 @@ $('save').onclick = function () {
   next.gassiMinuten = c.mins;
   next.gassiZeiten = c.wins;
   next.schlaf = { von: $('sleepFrom').value, bis: $('sleepTo').value };
+  next.displayAus = { von: $('nightFrom').value, bis: $('nightTo').value };
   next.medien = next.medien || {};
 
   btn.disabled = true;

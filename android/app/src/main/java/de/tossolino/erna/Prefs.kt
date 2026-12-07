@@ -14,6 +14,11 @@ object Prefs {
 
     fun remove(ctx: Context, widgetId: Int) = sp(ctx).edit().remove("transparenz_$widgetId").apply()
 
+    // ----- Display aus (Tablet-App), Minuten seit Mitternacht; Voreinstellung 23:30–07:30 -----
+    fun nightFrom(ctx: Context): Int = sp(ctx).getInt("nacht_von", 23 * 60 + 30)
+    fun nightTo(ctx: Context): Int = sp(ctx).getInt("nacht_bis", 7 * 60 + 30)
+    fun setNight(ctx: Context, from: Int, to: Int) = sp(ctx).edit().putInt("nacht_von", from).putInt("nacht_bis", to).apply()
+
     // ----- Updater: nicht in einer Schleife immer wieder fragen -----
     private const val RETRY_MS = 10 * 60 * 1000L          // nach einem Versuch 10 Minuten Ruhe
     private const val DECLINED_MS = 24 * 60 * 60 * 1000L  // nach "Abbrechen" einen Tag Ruhe

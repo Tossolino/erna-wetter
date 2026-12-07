@@ -3,6 +3,12 @@
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH – MAJOR = grundlegender Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung.
 
+## 1.15.0 – 2026-12-07
+- Neu: „Tablet-Display nachts aus“ (Voreinstellung 23:30–07:30, in den Einstellungen änderbar)
+- Android-App 1.6.0: Tablet nachts schwarz mit kleinster Helligkeit; Antippen zeigt die Anzeige 15 Sekunden
+  (weiteres Tippen verlängert); Anzeige pausiert nachts
+- Erna-Speicher: Feld displayAus wird übernommen
+
 ## 1.14.1 – 2026-11-28
 - PC-Widget blockiert Bildschirmschoner und Energiesparen nicht mehr (Wachhalten nur noch auf dem Tablet);
   Gassi-Video pausiert, wenn das Fenster verdeckt oder minimiert ist

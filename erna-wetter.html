@@ -319,7 +319,7 @@
 // ===================== Einstellungen =====================
 // Versionsnummer nach Semantic Versioning: MAJOR.MINOR.PATCH
 //   MAJOR = grundlegende Umbauten, MINOR = neue Funktionen, PATCH = Fehlerbehebungen
-var APP_VERSION = '1.14.1';
+var APP_VERSION = '1.15.0';
 
 // Voreinstellungen. Hundename, Geburtstag, Schlafenszeit, Gassi-Zeiten und Fotos/Videos werden
 // über die Seite „Einstellungen“ geändert und in config.json gespeichert (gilt für alle Geräte).
@@ -905,6 +905,9 @@ function applyConfig(c) {
       .sort(function (a, b) { return a[0] - b[0]; });
     if (w.length) CONFIG.walkWindows = w;
   }
+  // Display aus (nur Tablet-App): Zeiten an die App weitergeben
+  var da = c.displayAus || { von: '23:30', bis: '07:30' };
+  try { if (window.ErnaApp && ErnaApp.setNightTimes && da.von && da.bis) ErnaApp.setNightTimes(da.von, da.bis); } catch (e) {}
   MEDIA = {};
   if (c.medien) MEDIA_KEYS.forEach(function (k) {
     var m = c.medien[k];

@@ -123,7 +123,9 @@ function pruefeConfig(c) {
     if (m.poster && !MEDIEN_PFAD.test(m.poster)) return null;
     medien[k] = { type: m.type, src: m.src, ...(m.poster ? { poster: m.poster } : {}) };
   }
-  return { hund, geburtstag: c.geburtstag, schlaf: { von: c.schlaf.von, bis: c.schlaf.bis }, gassiMinuten: min, gassiZeiten: zeiten, medien };
+  const aus = c.displayAus && zeit.test(c.displayAus.von) && zeit.test(c.displayAus.bis)
+    ? { von: c.displayAus.von, bis: c.displayAus.bis } : { von: '23:30', bis: '07:30' };
+  return { hund, geburtstag: c.geburtstag, schlaf: { von: c.schlaf.von, bis: c.schlaf.bis }, gassiMinuten: min, gassiZeiten: zeiten, displayAus: aus, medien };
 }
 
 /** Base64 in Stücken (auch für große Videos) */

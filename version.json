@@ -1,5 +1,5 @@
 {
-  "version": "1.14.1",
-  "date": "2026-11-28",
-  "notes": "PC-Widget blockiert Bildschirmschoner und Energiesparen nicht mehr (Wachhalten nur noch auf dem Tablet);"
+  "version": "1.15.0",
+  "date": "2026-12-07",
+  "notes": "Neu: „Tablet-Display nachts aus“ (Voreinstellung 23:30–07:30, in den Einstellungen änderbar)"
 }

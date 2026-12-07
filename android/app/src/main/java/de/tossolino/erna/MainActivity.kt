@@ -76,12 +76,25 @@ class MainActivity : Activity() {
         frame.fitsSystemWindows = true
         frame.setBackgroundColor(0xFF12161D.toInt())
         frame.addView(web)
+        // Nachtmodus (nur Tablet): schwarze Fläche über der Anzeige, Antippen zeigt sie 15 Sekunden
+        nightOverlay = android.view.View(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            visibility = android.view.View.GONE
+            isClickable = true
+            setOnClickListener { peek() }
+        }
+        frame.addView(nightOverlay, android.widget.FrameLayout.LayoutParams(-1, -1))
         setContentView(frame)
 
         // Für die Einstellungsseite: App-Version anzeigen und Update von Hand anstoßen
         web.addJavascriptInterface(object {
             @JavascriptInterface fun version(): String = BuildConfig.VERSION_NAME
             @JavascriptInterface fun canSelfUpdate(): Boolean = BuildConfig.SELF_UPDATE
+            /** Display-aus-Zeiten aus den gemeinsamen Einstellungen ("23:30", "07:30") */
+            @JavascriptInterface fun setNightTimes(von: String, bis: String) {
+                val f = minutes(von); val t = minutes(bis)
+                if (f != null && t != null) runOnUiThread { Prefs.setNight(this@MainActivity, f, t); applyNight() }
+            }
             @JavascriptInterface fun checkUpdate() { runOnUiThread { if (BuildConfig.SELF_UPDATE) checkAppUpdate(manual = true) } }
         }, "ErnaApp")
         // Wiederherstellen nur, wenn wirklich eine geladene Seite gespeichert war – sonst neu laden
@@ -94,10 +107,64 @@ class MainActivity : Activity() {
         web.saveState(outState)
     }
 
+    // ---------- Nachtmodus (Tablet) ----------
+    private lateinit var nightOverlay: android.view.View
+    private val nightHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var peekUntil = 0L
+    private val nightTick = object : Runnable {
+        override fun run() { applyNight(); nightHandler.postDelayed(this, 20_000) }
+    }
+
+    private fun minutes(hhmm: String): Int? {
+        val p = hhmm.trim().split(":")
+        val h = p.getOrNull(0)?.toIntOrNull() ?: return null
+        val m = p.getOrNull(1)?.toIntOrNull() ?: return null
+        return if (h in 0..23 && m in 0..59) h * 60 + m else null
+    }
+
+    private fun isNightTime(): Boolean {
+        val c = java.util.Calendar.getInstance()
+        val m = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+        val f = Prefs.nightFrom(this); val t = Prefs.nightTo(this)
+        return if (f == t) false else if (f > t) (m >= f || m < t) else (m >= f && m < t)
+    }
+
+    /** Schwarz + kleinste Helligkeit in der Nacht, außer kurz nach einem Tipp */
+    private fun applyNight() {
+        if (!isTablet || !::nightOverlay.isInitialized) return
+        val dark = isNightTime() && System.currentTimeMillis() >= peekUntil
+        val isDark = nightOverlay.visibility == android.view.View.VISIBLE
+        if (dark == isDark) return
+        nightOverlay.visibility = if (dark) android.view.View.VISIBLE else android.view.View.GONE
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (dark) android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
+                               else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        if (dark) web.onPause() else web.onResume()   // nachts kein Video/keine Animationen
+    }
+
+    /** Antippen in der Nacht: 15 Sekunden anzeigen */
+    private fun peek() {
+        peekUntil = System.currentTimeMillis() + PEEK_MS
+        applyNight()
+        nightHandler.postDelayed({ applyNight() }, PEEK_MS + 100)
+    }
+
+    /** Tippen während der 15 Sekunden verlängert die Anzeige */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (isTablet && ::nightOverlay.isInitialized && nightOverlay.visibility != android.view.View.VISIBLE && isNightTime()) {
+            peekUntil = System.currentTimeMillis() + PEEK_MS
+            nightHandler.postDelayed({ applyNight() }, PEEK_MS + 100)
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onResume() {
         super.onResume()
+        if (isTablet) { nightHandler.removeCallbacks(nightTick); nightHandler.post(nightTick) }
         if (isTablet) hideSystemBars()
         web.onResume()
+        if (::nightOverlay.isInitialized && nightOverlay.visibility == android.view.View.VISIBLE) web.onPause()
         RefreshWorker.refreshNow(this)   // Widgets beim Öffnen der App gleich mit aktualisieren
         if (BuildConfig.SELF_UPDATE) checkAppUpdate()   // Play-Version: Updates über den Play Store
     }
@@ -127,6 +194,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        nightHandler.removeCallbacks(nightTick)
         web.onPause()
         super.onPause()
     }
@@ -186,7 +254,10 @@ class MainActivity : Activity() {
         }
     }
 
-    companion object { private const val PICK_FILE = 42 }
+    companion object {
+        private const val PICK_FILE = 42
+        private const val PEEK_MS = 15_000L
+    }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
