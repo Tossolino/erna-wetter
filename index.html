@@ -129,7 +129,7 @@
   h2 { font-size: 2.5vh; font-weight: 600; color: var(--muted); margin-bottom: .9vh; }
   .walk {
     display: grid;
-    grid-template-columns: 16vw 1fr auto;
+    grid-template-columns: 16vw max-content minmax(0, 1fr) max-content; column-gap: 1.6vw;
     align-items: center;
     background: var(--panel-2);
     border-radius: 10px;
@@ -140,6 +140,12 @@
   .walk .win { font-size: 2.3vh; color: var(--muted); }
   .walk .when { font-size: 3.3vh; font-weight: 700; font-variant-numeric: tabular-nums; }
   .walk.next { outline: 2px solid rgba(255,255,255,.35); }
+  .walk .when { white-space: nowrap; }
+  .walk .badge { justify-self: end; }
+  .walk .temp { min-width: 3.4em; text-align: right; font-size: 2.6vh; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #kachel .kwalk .ktemp2 { font-size: calc(12px * var(--s)); font-weight: 600; white-space: nowrap; text-align: right; }
+  #kachel .ktempPill { font-size: calc(11px * var(--s)); font-weight: 700; padding: calc(2px * var(--s)) calc(8px * var(--s));
+                       border-radius: 999px; white-space: nowrap; background: rgba(255,255,255,.12); }
   .badge {
     font-size: 2vh; font-weight: 700; color: #14181f;
     padding: .5vh 1vw; border-radius: 999px; white-space: nowrap;
@@ -188,7 +194,7 @@
   #kachel .kchart { flex: 1; min-height: 0; }
   #kachel .kchart svg { width: 100%; height: 100%; display: block; }
   #kachel .kwalks { display: flex; flex-direction: column; gap: calc(4px * var(--s)); }
-  #kachel .kwalk { display: grid; grid-template-columns: max-content max-content 1fr; gap: calc(6px * var(--s)); align-items: center;
+  #kachel .kwalk { display: grid; grid-template-columns: max-content max-content 1fr max-content; gap: calc(6px * var(--s)); align-items: center;
                    background: rgba(255,255,255,.08); border-radius: calc(7px * var(--s)); padding: calc(3px * var(--s)) calc(8px * var(--s)); }
   #kachel .kwalk .w { font-size: calc(10px * var(--s)); color: var(--muted); white-space: nowrap; }
   #kachel .kwalk .t { font-size: calc(15px * var(--s)); font-weight: 700; white-space: nowrap; }
@@ -226,10 +232,11 @@
     .frost .title { font-size: 19px; }
     .frost .detail { font-size: 13.5px; margin-top: 2px; }
     h2 { font-size: 14px; margin-bottom: 8px; }
-    .walk { grid-template-columns: auto 1fr; grid-template-areas: "win badge" "when badge"; column-gap: 10px; padding: 8px 10px; margin-bottom: 6px; }
+    .walk { grid-template-columns: max-content minmax(0, 1fr); grid-template-areas: "win temp" "when badge"; column-gap: 10px; row-gap: 2px; padding: 8px 10px; margin-bottom: 6px; }
+    .walk .temp { grid-area: temp; font-size: 15px; min-width: 0; align-self: center; }
     .walk .win { grid-area: win; font-size: 12.5px; }
     .walk .when { grid-area: when; font-size: 19px; white-space: nowrap; }
-    .walk .badge { grid-area: badge; justify-self: end; font-size: 11.5px; padding: 4px 10px; white-space: normal; text-align: center; max-width: 60vw; }
+    .walk .badge { grid-area: badge; justify-self: end; align-self: center; font-size: 11.5px; padding: 4px 10px; white-space: nowrap; }
     .chartcard .sum { font-size: 13px; margin-bottom: 6px; }
     .chartwrap { flex: none; height: 210px; }
     .legend { font-size: 11px; margin-top: 6px; line-height: 1.6; }
@@ -319,7 +326,7 @@
 // ===================== Einstellungen =====================
 // Versionsnummer nach Semantic Versioning: MAJOR.MINOR.PATCH
 //   MAJOR = grundlegende Umbauten, MINOR = neue Funktionen, PATCH = Fehlerbehebungen
-var APP_VERSION = '1.15.0';
+var APP_VERSION = '1.16.0';
 
 // Voreinstellungen. Hundename, Geburtstag, Schlafenszeit, Gassi-Zeiten und Fotos/Videos werden
 // über die Seite „Einstellungen“ geändert und in config.json gespeichert (gilt für alle Geräte).
@@ -456,8 +463,20 @@ function suggest(day, from, to, now) {
     var score = mm * 20 + prob / 10;
     if (!best || score < best.score - 0.001) best = { start: new Date(c), mm: mm, prob: prob, snow: snow, score: score, from: from, to: to };
   }
+  if (best) best.temp = tempAt(best.start.getTime() + CONFIG.walkMinutes * MIN / 2);
   return best;
 }
+/** Temperatur zu einem Zeitpunkt, linear zwischen den Stundenwerten */
+function tempAt(ms) {
+  var h0 = new Date(ms); h0.setMinutes(0, 0, 0);
+  var a = data.hourMap[h0.getTime()], b = data.hourMap[h0.getTime() + HOUR];
+  if (!a || isNaN(a.temp)) return b && !isNaN(b.temp) ? b.temp : NaN;
+  if (!b || isNaN(b.temp)) return a.temp;
+  var f = (ms - h0.getTime()) / HOUR;
+  return a.temp + (b.temp - a.temp) * f;
+}
+function tempTxt(t) { return isNaN(t) ? '' : (Math.round(t) + 0) + ' °C'; }
+function tempCol(t) { return t <= 0 ? '#9fd8ff' : 'var(--text)'; }
 function verdict(s) {
   if (s.mm < 0.05 && s.prob < 30)  return { text: 'trocken', color: 'var(--green)', level: 0 };
   if (s.mm < 0.1 && s.prob < 60)   return { text: 'wahrscheinlich trocken', color: 'var(--lime)', level: 1 };
@@ -554,7 +573,8 @@ function renderKachel(now, today, curHour, sugg) {
         var v = verdict(s2), d2 = startOfDay(s2.start).getTime() === today.getTime() ? '' : 'morgen ';
         var wd = d2 ? s2.start.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') + ' ' : '';
         html += '<div class="kwalk"><span class="w">' + wd + fmtH(s2.from) + '–' + fmtH(s2.to) + '</span><span class="t">' +
-                (s2.start <= now ? 'jetzt' : hhmm(s2.start)) + '</span>' + pill(SHORT_VERDICT[v.level] + ' ' + Math.round(s2.prob) + ' %', v.color) + '</div>';
+                (s2.start <= now ? 'jetzt' : hhmm(s2.start)) + '</span>' + pill(SHORT_VERDICT[v.level] + ' ' + Math.round(s2.prob) + ' %', v.color) +
+                '<span class="ktemp2" style="color:' + tempCol(s2.temp) + '">' + tempTxt(s2.temp) + '</span></div>';
       });
       html += '</div></div>';   // Ende rechte Spalte; Diagramm darunter über volle Breite
       html += '<div class="kchart">' + miniChart(now, curHour) + '</div>';
@@ -563,7 +583,8 @@ function renderKachel(now, today, curHour, sugg) {
       return;
     } else if (n) {
       var v = verdict(n);
-      html += '<div class="kpills">' + pill(SHORT_VERDICT[v.level] + ' ' + Math.round(n.prob) + ' %', v.color) + frostPill() + '</div>';
+      html += '<div class="kpills">' + pill(SHORT_VERDICT[v.level] + ' ' + Math.round(n.prob) + ' %', v.color) +
+              (isNaN(n.temp) ? '' : '<span class="ktempPill" style="color:' + tempCol(n.temp) + '">' + tempTxt(n.temp) + '</span>') + frostPill() + '</div>';
     }
     html += '<div class="kchart">' + miniChart(now, curHour) + '</div>';
   }
@@ -614,6 +635,8 @@ function renderWalks(now, today) {
   }).filter(Boolean);
   list.sort(function (a, b) { return a.start - b.start; });
 
+  // schmale Ansichten (Handy, PC-Widget, kleines Fenster): kurze Bewertung, damit Zeit und Temperatur Platz haben
+  var shortBadges = PHONE || WIDGET || (document.querySelector('.main') && document.querySelector('.main').clientWidth < 640);
   var html = '';
   list.forEach(function (s, i) {
     var v = verdict(s);
@@ -622,7 +645,8 @@ function renderWalks(now, today) {
     html += '<div class="walk' + (i === 0 ? ' next' : '') + '">' +
       '<div class="win">' + dayTxt + fmtH(s.from) + '–' + fmtH(s.to) + ' Uhr</div>' +
       '<div class="when">' + when + '</div>' +
-      '<div class="badge" style="background:' + v.color + '">' + v.text + ' · ' + Math.round(s.prob) + ' %</div></div>';
+      '<div class="badge" style="background:' + v.color + '">' + (shortBadges ? SHORT_VERDICT[v.level] + ' ' : v.text + ' · ') + Math.round(s.prob) + ' %</div>' +
+      '<div class="temp" style="color:' + tempCol(s.temp) + '">' + tempTxt(s.temp) + '</div></div>';
   });
   $('walks').innerHTML = html;
 

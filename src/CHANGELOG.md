@@ -3,6 +3,10 @@
 Versionsnummern nach [Semantic Versioning](https://semver.org/lang/de/):
 MAJOR.MINOR.PATCH – MAJOR = grundlegender Umbau, MINOR = neue Funktion, PATCH = Fehlerbehebung.
 
+## 1.16.0 – 2026-12-08
+- Neu: Erwartete Temperatur (zur Mitte des Spaziergangs) ganz rechts bei jedem Gassigang – in der Anzeige
+  (Tablet, Handy, PC-Widget) und in den Android-Widgets; bei Frost hellblau
+
 ## 1.15.0 – 2026-12-07
 - Neu: „Tablet-Display nachts aus“ (Voreinstellung 23:30–07:30, in den Einstellungen änderbar)
 - Android-App 1.6.0: Tablet nachts schwarz mit kleinster Helligkeit; Antippen zeigt die Anzeige 15 Sekunden
